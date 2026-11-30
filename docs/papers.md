@@ -21,7 +21,7 @@ A paper is one strategy running on one asset. The owner creates papers from the 
 
 ## Averaging Papers
 
-A paper of kind `averaging` holds a **long** through the dips, adding to it, until its strategy sells above the take-profit, or the give-up. With `direction` **short** it's the same, mirrored: it opens on its strategy's short entries, adds as the price rises against it, unwinds and takes profit on the way down, closes on the strategy's short exits above the take-profit, and gives up above the first entry (the backtest's candles go up to their high first, then down; the chart's reductions read "bought back"). With `direction` **both** (VWAP and Regime — the executors that trade both) each position takes the direction of the entry signal that opens it — a long or a short, one at a time, managed as above; the other direction's signals are ignored while it's open (no add, no reversal), and once it closes the next entry in either direction opens the next one (on the same candle too). A reopen in trend keeps the closed position's direction. Meant for assets the owner expects to recover (an index like QQQ or SPY, or BTC) when they judge a bottom is near: the owner only switches the paper on (enable) and off (disable); its executor picks the entry point, and the paper manages the position from there. Its parameters are required (except `add_size_usd`); single and scanner papers have none and trade exactly as their executor does. Shares are fractions in the API (`0.3` = 30%) and percentages in the dashboard.
+A paper of kind `averaging` holds a **long** through the dips, adding to it, until its strategy sells above the take-profit, or the give-up. With `direction` **short** it's the same, mirrored: it opens on its strategy's short entries, adds as the price rises against it, unwinds and takes profit on the way down, closes on the strategy's short exits above the take-profit, and gives up above the first entry (the backtest's candles go up to their high first, then down; the chart's reductions read "bought back"). With `direction` **both** (VWAP, Regime, Keltner and Trend — the executors that trade both; not Supertrend) each position takes the direction of the entry signal that opens it — a long or a short, one at a time, managed as above; the other direction's signals are ignored while it's open (no add, no reversal), and once it closes the next entry in either direction opens the next one (on the same candle too). A reopen in trend keeps the closed position's direction. Meant for assets the owner expects to recover (an index like QQQ or SPY, or BTC) when they judge a bottom is near: the owner only switches the paper on (enable) and off (disable); its executor picks the entry point, and the paper manages the position from there. Its parameters are required (except `add_size_usd`); single and scanner papers have none and trade exactly as their executor does. Shares are fractions in the API (`0.3` = 30%) and percentages in the dashboard.
 
 | Parameter | Example | Meaning |
 |---|---|---|
@@ -42,7 +42,6 @@ A paper of kind `averaging` holds a **long** through the dips, adding to it, unt
 | `atr_stop` | on | optional (off by default; on for the Keltner averaging papers it was built in for): the position closes once a candle of the paper's timeframe **closes** at or beyond the [ATR stop-loss](strategy-executor.md#atr-stop-loss) line of its **entry candle** — a long's **low − ATR × 1.2**, a short's **high + ATR × 1.2** (ATR: SMA of 20 true ranges) — at that close (`atr_stop` exit); a wick past it doesn't count. Set once at the entry, the adds don't move it. Any strategy; live, the backtest and the sweep alike |
 | `backtest_start` | 2026-03-15 | optional: where its [backtest](#averaging-papers) and sweep start trading; empty = where the [current price first appears](#where-a-backtest-starts) in the history |
 
-- **Long only** — `direction` must be `long`.
 - **Low-margin warning** (demo and live) — once an approved add leaves room for **one more dip add or none** — under `max_margin_usd` (with `compound_margin`: + the realized PnL) and in the free balance, whichever is less — Telegram warns once, at that add: "paper 7 BTC (live): 1 more add left before its max margin - margin $900.00 of $1000.00, free balance $4,000.00. Add cash and raise the paper's max margin…". A deposit on the exchange alone doesn't raise the paper's cap: raise **Max margin** in its Edit dialog too (at once, an open position included).
 - **Its own risk limits** — the [risk engine](risk-engine.md#responsibilities) holds an averaging paper to its `max_margin_usd` and `max_drawdown_pct`, not the account-wide ones: its buys aren't stopped by the account drawdown (15%) or daily-loss (5%) limits, the position / exposure limits or a risk block, and it isn't auto-disabled by the realized-loss limit. Still in force: the paper being enabled, the watchdog kill switch (the system itself unhealthy), another paper holding the asset, and the free cash. Its unrealized loss does still count in the account equity, so a deep dip can trip those limits for the other papers.
 - **Stops after a take-profit close** (not `intraday`) — once a sell at the take-profit has closed the position, the paper disables itself ("take-profit reached - enable it again at the next bottom", alerted on Telegram); the owner enables it again at the next bottom. A give-up (`max_drawdown`) doesn't stop it: its executor may enter again.
@@ -104,8 +103,8 @@ It still replays past movements: it removes the overall move, it doesn't predict
 
 The `scanner` service handles every scanner paper, after each candle close at its timeframe:
 
-1. **Market** — the top `SCANNER_TOP_N` (default **40**) Hyperliquid perpetuals by 24h notional volume (delisted excluded).
-2. **Candidates** — the coins whose last closed candle meets the executor's own entry rule (for `trend`: a [20-day breakout](trend-strategy-engine.md#signals), shorts only in a BTC bear phase), in a direction the scanner's `direction` allows. Candles come from Hyperliquid's REST API — no WebSocket.
+1. **Market** — the top `SCANNER_TOP_N` (default **40**) perpetuals of the [market-data provider](market-data.md#providers) by 24h notional volume (delisted excluded).
+2. **Candidates** — the coins whose last closed candle meets the executor's own entry rule (for `trend`: a [20-day breakout](trend-strategy-engine.md#signals), shorts only in a BTC bear phase), in a direction the scanner's `direction` allows. Candles come from the provider's REST API — no WebSocket.
 3. **Children** — for each candidate, while the scanner has fewer than `SCANNER_MAX_ACTIVE` (default **10**) enabled children, best (most traded) first:
    - its history is backfilled (`BACKFILL_DAYS` of candles at the timeframe, and funding);
    - a `single` paper is created with the scanner's executor, timeframe, direction, leverage and mode — or the coin's old child re-enabled, if the scanner itself disabled it (never one the owner or the risk engine disabled).
@@ -148,10 +147,10 @@ A new `single` paper isn't traded straight away: its data is prepared first (`ba
 
 Demo and live run at the same time; each mode has its own budget, managed by the [budget-allocator](budget-allocator.md).
 
-- **Market data** always comes from Hyperliquid's public endpoints, in both modes.
+- **Market data** comes from the [selected provider](market-data.md#providers) (Hyperliquid or Lighter; Hyperliquid without an exchange API), the same in both modes.
 - **Demo**: order placement and PnL are simulated. Available balance is assumed to be **$5000**.
-- **Live**: real orders on Hyperliquid, using the Hyperliquid API key from the app's settings.
-- The Hyperliquid API key is optional. Without it everything runs in demo mode without errors; wherever live balance can't be read, the dashboard shows "no live data" instead of an error.
+- **Live**: real orders on that provider, using the [exchange API](dashboard.md#exchange-api) from the app's settings.
+- The exchange API is optional. Without it everything runs in demo mode without errors; wherever live balance can't be read, the dashboard shows "no live data" instead of an error.
 
 ## Demo Reset
 

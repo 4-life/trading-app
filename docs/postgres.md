@@ -6,7 +6,7 @@ PostgreSQL, accessed via SQLAlchemy 2.0 (async) (see [README: Tech Stack](../REA
 
 ## Data
 
-Schema: one initial migration (`backend/migrations/versions/0001_initial_schema.py`); later migrations are small and incremental — `0002` deletes MACD readings for recomputation after the period change, `0003` adds partial exits (`trading_decisions.close_fraction`, `positions.initial_margin_usd`), `0004` adds the temporary `backtest_trades` table (High-Low backtest, since removed), `0005` paper kinds, `0006` `backtest_trades.entry_reason`, `0007` removes the Vortex strategy (its papers with their history, its indicator readings and `vortex_regime_log`), `0008` paper preparation (`papers.prep_status` / `prep_error`), `0009` removes the MACD strategy (its papers with their history and its `macd` / `macd_signal` readings), `0010` removes Alpaca (`reference_prices` and its keys), `0011` adds the `rejected_by_provider` decision outcome, `0012` wipes the market data collected from Lighter testnet (candles, features, funding, trades, order book, open interest, backtest trades) after testnet support was dropped.
+Schema: Alembic migrations in `backend/migrations/versions/` — `0001_initial_schema.py`, then small incremental ones, each saying in its docstring what it changes.
 
 | Table | Content |
 |---|---|
@@ -18,7 +18,12 @@ Schema: one initial migration (`backend/migrations/versions/0001_initial_schema.
 | `orders` | orders and fills, both modes |
 | `trading_decisions` | the decision log (below) |
 | `equity_snapshots` | equity curve per mode (and per paper) for drawdown / daily loss |
-| `settings` | integration keys (encrypted) |
+| `settings` | integration keys (encrypted), the app password's hash, the deploy marker, history-start markers |
+| `assets` | the [asset universe](market-data.md#asset-universe) |
+| `market_limits` | each perpetual's max leverage and maintenance margin per provider ([market limits](market-data.md#market-limits)) |
+| `closed_positions` | closed positions that outlive their paper's deletion (`GET /portfolio` counts them) |
+| `backtest_trades`, `backtest_fills` | the temporary backtests' trades and an averaging backtest's buys |
+| `paper_sweeps`, `sweep_runs`, `exit_sweep_runs`, `sweep_batches` | [settings sweeps](papers.md#averaging-papers) and their runs, batch sweeps |
 | `risk_events`, `system_events` | risk-engine and watchdog events |
 
 This is what the [watchdog](watchdog.md) reconstructs state from after a restart.

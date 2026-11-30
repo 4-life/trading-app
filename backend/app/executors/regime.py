@@ -12,7 +12,7 @@ docs/regime-strategy-engine.md.
 Run: python -m app.executors.regime"""
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from app.api.portfolio import exit_levels
@@ -25,7 +25,6 @@ from app.executors.base import (
     recent_candles,
     run,
 )
-from app.executors.bullrun import EPOCH
 from app.executors.swings import Swing, find_swings
 from app.executors.trend_bands import ATR_LENGTH, CALC_BARS, Bands, trend_bands
 from app.feature_engine.engine import INTERVAL_MINUTES
@@ -36,6 +35,7 @@ from app.papers.models import Paper
 DISASTER_STOP = 0.10  # from the entry: 30% of margin at 3x, before liquidation
 REBUY_BUFFER_ATR = 0.5  # a re-buy's stop this many ATRs (100) under its 4h LL: not at the LL
 HIGHER_TIMEFRAME = "4h"  # the swings of the re-buys and the long exits
+EPOCH = datetime(1970, 1, 1, tzinfo=UTC)  # higher-timeframe candles align to UTC boundaries
 
 REGIME_ENTRY = "regime_entry"  # either direction
 REVERSAL_ENTRY = "reversal_entry"  # the long opened at a short's bottom exit

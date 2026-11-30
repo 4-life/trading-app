@@ -85,7 +85,7 @@ Used by:
 - the **API** — a paper's `leverage` or `add_leverage` above its asset's max is rejected (`422`); the papers list carries `max_leverage` and the dashboard flags a paper over it ("over the max ×50");
 - the **averaging backtest** (and the sweep) — the leverages capped at the max, and the **liquidation where the exchange does it**: the equity (margin + the size held's PnL) down to the maintenance share of the notional. At high leverage that's well before 20% of the margin left (`MAINTENANCE_MARGIN_PCT`, still used where no limits are stored): SPY at 50× is liquidated with ~60% of its margin left. The chart's hover shows that liquidation price.
 
-The demo execution engine still liquidates at `MAINTENANCE_MARGIN_PCT` of the margin.
+The execution engine (demo and live) closes a position at the higher of `MAINTENANCE_MARGIN_PCT` of its margin and 1.1× the exchange's maintenance margin — see [execution-engine: Liquidation](execution-engine.md#liquidation).
 
 ## WebSocket Auto-Reconnect
 

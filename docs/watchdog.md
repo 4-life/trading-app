@@ -6,17 +6,17 @@ Monitors all other services and is the mechanism behind the system's resilience 
 
 - State (open positions, orders, paper status) is reconstructed from the exchange and persistent storage ([postgres](postgres.md)) on restart, never assumed from memory.
 - Failed components are restarted or isolated without a full-stack restart. Process-level restarts use Docker's `restart: unless-stopped` plus healthchecks — the watchdog has no Docker-socket access (that would let it control the whole host).
-- As independent from the [strategy executors](strategy-executor.md) as possible — every check queries Postgres, Redis or Hyperliquid directly, so detecting and reacting to a critical violation never depends on an executor being healthy.
+- As independent from the [strategy executors](strategy-executor.md) as possible — every check queries Postgres, Redis or the exchange directly, so detecting and reacting to a critical violation never depends on an executor being healthy.
 
 ## Monitoring
 
 | Check | Severity | What |
 |---|---|---|
 | `database` | critical | Postgres connectivity |
-| `exchange_connectivity` | critical | a live Hyperliquid REST call |
-| `clock_drift` | critical | drift vs. Hyperliquid's server time > `CLOCK_DRIFT_MAX_SECONDS` (no NTP/UDP dependency) |
+| `exchange_connectivity` | critical | a live REST call to the selected provider |
+| `clock_drift` | critical | drift vs. the exchange's server time > `CLOCK_DRIFT_MAX_SECONDS` (no NTP/UDP dependency) |
 | `order_rate` | critical | more than `MAX_ORDERS_PER_MINUTE` (20) orders queued in the last minute — a runaway executor |
-| `live_reconciliation` | critical | open live positions in the database match the Hyperliquid account (skipped without live keys). An asset fails only if it mismatches on two passes in a row, because an order fills on the exchange just before the app records it; the first pass after startup has no grace |
+| `live_reconciliation` | critical | open live positions in the database match the exchange account (skipped without live keys). An asset fails only if it mismatches on two passes in a row, because an order fills on the exchange just before the app records it; the first pass after startup has no grace |
 | `position_protection` | critical | every open position belongs to an enabled paper whose executor ran within `EXECUTOR_HEARTBEAT_STALE_SECONDS` (180) — otherwise nothing evaluates its SL/TP |
 | `api` | warning | the app's REST API answers `/health` (`API_URL`) |
 | `redis` | warning | connectivity |
@@ -89,7 +89,7 @@ The VPS must be disposable. After completely losing the VPS, a new instance must
 
 1. Load configuration.
 2. Connect to PostgreSQL — restored from the latest manual backup (see [postgres: Backups](postgres.md#backups)); the watchdog does not restore it.
-3. Connect to Hyperliquid.
+3. Connect to the exchange.
 4. Retrieve actual positions.
 5. Retrieve open orders.
 6. Compare exchange state with local state.
@@ -99,7 +99,7 @@ The VPS must be disposable. After completely losing the VPS, a new instance must
 
 Trading stays disabled until every step has passed — a fresh instance never resumes trading on an assumption.
 
-**Startup gate**: the watchdog sets the kill switch as soon as it starts, and clears it only after a full check pass where every critical check succeeds — Postgres (2), Hyperliquid (3), open positions / orders and SL/TP protection (4, 5, 8). Live positions are compared with the exchange by `live_reconciliation` (6, 7).
+**Startup gate**: the watchdog sets the kill switch as soon as it starts, and clears it only after a full check pass where every critical check succeeds — Postgres (2), the exchange (3), open positions / orders and SL/TP protection (4, 5, 8). Live positions are compared with the exchange by `live_reconciliation` (6, 7).
 
 ---
 [← Back to README](../README.md)

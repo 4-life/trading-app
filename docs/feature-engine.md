@@ -14,6 +14,7 @@ Features are computed live per `(asset, timeframe)` of the enabled [papers](pape
 - returns: 1m / 5m / 15m / 1h / 4h / 1d
 - momentum
 - volatility
+- volatility expansion ratio
 - ATR
 - distance from highs/lows
 - breakout distance
@@ -27,19 +28,13 @@ Features are computed live per `(asset, timeframe)` of the enabled [papers](pape
 - open interest
 - OI change
 - funding
-- basis
+- funding z-score
 
 **Order Book**
 - bid/ask imbalance
 - market depth
 - spread
 - aggressive buy/sell ratio
-
-**Tokenized Equities**
-- premium/discount vs. reference asset
-- overnight return
-- distance from official close
-- distance from reference opening price
 
 ---
 [← Back to README](../README.md)

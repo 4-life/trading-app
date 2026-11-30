@@ -42,7 +42,7 @@ The stack uses test-only `APP_PASSWORD` / `SETTINGS_ENCRYPTION_KEY` (set in the 
 
 ## Simulation
 
-Simulate:
+Not implemented yet. To simulate:
 - exchange unavailable
 - network loss
 - duplicate order
@@ -54,7 +54,7 @@ Simulate:
 
 ## Chaos Testing
 
-Simulate:
+Not implemented yet. To simulate:
 - kill VPS
 - disconnect network
 - kill WebSocket

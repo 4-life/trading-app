@@ -33,7 +33,7 @@ All API calls happen on the dashboard server (route loaders/actions), which forw
 Equity, Available Balance, Open Positions, Exposure, Total PnL, Unrealized PnL, Realized PnL. Total and Realized PnL add up trades only, from the `closed_positions` records written as each position closes: a deleted paper's stay counted, and money added to or taken from the account doesn't change them (Equity and Available Balance do move with it).
 
 - Big **Auto trading** switch — whether the app may **open or add to** live positions on its own: entries and adds. **Exits go through whatever it says** — unwinds, take-profits, give-ups, strategy exits and [maintenance-margin closes](execution-engine.md#liquidation) — so an open position keeps selling and closing. **Off after every start** (kept in [Redis](redis.md), which keeps nothing on disk), so a restarted VPS opens nothing live until the owner turns it on. A live position already closed by hand on the exchange meanwhile: mark it **Doesn't exist** — else the app may send its exit. Demo papers ignore it.
-- Without a Hyperliquid API key or readable live balance, the cards show "no live data".
+- Without an exchange API or readable live balance, the cards show "no live data".
 
 ## Demo Cards
 
@@ -63,7 +63,7 @@ Open and closed positions.
 
 - Actions on an open position:
   - **Close** — asks first: **Close and disable paper** queues a market exit (reason `manual_close`) and, once it's placed, disables the paper ("position closed manually") - enable it again to trade; **Just close** queues the exit only (`manual_close_only`) - the paper keeps running.
-  - **Doesn't exist** (live only) — for a position already closed on Hyperliquid by hand or liquidated there, e.g. while the VPS was down. A dialog asks for the price it closed at; the position is recorded closed at that price (reason `closed_on_exchange`), realized PnL minus the entry fee and an estimated taker fee for the exit, and the paper is disabled ("position closed on the exchange") - enable it again to trade. Nothing is sent to the exchange. Don't press Close for such a position — a market order on the opposite side would open a new one.
+  - **Doesn't exist** (live only) — for a position already closed on the exchange by hand or liquidated there, e.g. while the VPS was down. A dialog asks for the price it closed at; the position is recorded closed at that price (reason `closed_on_exchange`), realized PnL minus the entry fee and an estimated taker fee for the exit, and the paper is disabled ("position closed on the exchange") - enable it again to trade. Nothing is sent to the exchange. Don't press Close for such a position — a market order on the opposite side would open a new one.
 - Filters: open / closed, live / demo.
 - The open positions' title shows the margin they lock together (the filtered rows').
 
