@@ -23,7 +23,7 @@ and liquidation close the position there - at the open if the candle
 gapped past them. A position still open then closes at a sell signal of the
 strategy on the candle (its exit's price) if the position's whole PnL
 there - its unwinds' realized PnL plus the size held - is at least
-`take_profit_pct` of the margin backing it - the take-profit is a
+`take_profit_pct` of all the margin put in - the take-profit is a
 floor, not an exit of its own; a sell below it is ignored. Still open, a
 strategy entry signal on the candle adds a unit at that entry's price (a
 signal add, sized like the first entry). On the candle's way up each
@@ -207,6 +207,9 @@ class Position:
     cost: float = 0.0  # the notional at entry of the size held
     margin: float = 0.0  # backing the size held
     peak_margin: float = 0.0  # the most locked at once - the cash it needed
+    # Every buy's margin, an unwind's released share too: the take-profit's
+    # base (live: initial_margin_usd).
+    margin_put_in: float = 0.0
     fees: float = 0.0  # the buys'
     slippage: float = 0.0  # Rules.slippage
     realized: float = 0.0  # the sells' PnL, net of their fees
@@ -281,6 +284,7 @@ class Position:
         self.size += notional / price
         self.cost += notional
         self.margin += margin
+        self.margin_put_in += margin
         self.peak_margin = max(self.peak_margin, self.margin)
         self.fees += notional * fee_rate
 
@@ -545,7 +549,7 @@ def simulate(
             if guard is not None and exit_held(shocks, direction, bar.time + step) is not None:
                 # A shock in its favour under SHOCK_BLOCK old: the sell waits (as live).
                 sell = None
-            margin = pos.margin
+            margin = pos.margin_put_in
             if rules.intraday:
                 # The take-profit at once: the price where the whole position's PnL
                 # reaches it - not in a candle that added units, as the unwinds.

@@ -125,6 +125,22 @@ def test_a_sell_below_the_take_profit_is_ignored_the_position_holds() -> None:
     assert t.exit_reason == "open_at_end"
 
 
+def test_the_take_profit_counts_the_margin_an_unwind_released() -> None:
+    # $10 at 100, a $10 add at 95; the first buy unwound at 102.5 leaves ~$4.8
+    # backing the size held. A sell at 105 is ~+$5.7: over 100% of that, far
+    # under 100% of the $20 put in - the position holds.
+    rules = replace(PLAN_F, take_profit=1.0)
+    bars = _bars(
+        (100, 100, 100, 100),
+        (100, 100, 94.5, 96),
+        (96, 103, 96, 103),
+        (103, 105, 103, 105),
+    )
+    [t] = simulate(bars, [_entry(0, sell_at=(3, 105))], rules)
+    assert [f.side for f in t.fills] == ["buy", "buy", "sell"]
+    assert t.exit_reason == "open_at_end"
+
+
 def test_adds_at_3x_reach_the_give_up_before_liquidation() -> None:
     bars = _bars((100, 100, 100, 100), (100, 100, 55, 56))
     [t] = simulate(bars, [_entry(0)], PLAN_F)

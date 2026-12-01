@@ -85,7 +85,9 @@ def _profit_reached(
     take_profit_pct: Decimal,
 ) -> bool:
     """The position's whole PnL at `price` - `realized` by its unwinds plus the
-    size held - is at least `take_profit_pct` of the margin backing it. The
+    size held - is at least `take_profit_pct` of `margin`: all the margin put
+    in (initial_margin_usd), not what the unwinds left - their PnL counts, so
+    their margin does too. The
     unwinds are booked against the average entry, which they don't move: the
     size held can be above that average and the position still in loss."""
     sign = 1 if direction == "long" else -1
@@ -102,7 +104,7 @@ def take_profit_close(
     take_profit_pct: Decimal | None,
 ) -> Signal | None:
     """An intraday paper's take-profit: the position closes as soon as its
-    whole PnL reaches `take_profit_pct` of its margin - no strategy sell."""
+    whole PnL reaches `take_profit_pct` of the margin put in - no strategy sell."""
     if take_profit_pct is None or not _profit_reached(
         direction, price, entry_price, size, margin, realized, take_profit_pct
     ):
@@ -121,7 +123,7 @@ def take_profit_sell(
 ) -> Signal | None:
     """The strategy's `sell` (an exit) as the position's close - only with the
     position's whole PnL at `price` at least `take_profit_pct` of the margin
-    backing it (_profit_reached: the take-profit is a floor, not an exit of
+    put in (_profit_reached: the take-profit is a floor, not an exit of
     its own); else None, and the position holds."""
     if sell.signal != "exit" or take_profit_pct is None:
         return None

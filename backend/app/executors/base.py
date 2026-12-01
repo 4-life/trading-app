@@ -446,7 +446,7 @@ async def _averaging(
             price,
             position.entry_price,
             position.size,
-            position.margin_usd,
+            position.initial_margin_usd,
             realized,
             paper.take_profit_pct,
         )
@@ -462,7 +462,7 @@ async def _averaging(
                 price,
                 position.entry_price,
                 position.size,
-                position.margin_usd,
+                position.initial_margin_usd,
                 realized,
                 paper.take_profit_pct,
             )
