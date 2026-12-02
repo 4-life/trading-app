@@ -9,7 +9,15 @@ import { filterPapers, knownFilter, PapersFilters } from "./papers-filters";
 import { PapersTable } from "./papers-table";
 
 // docs/dashboard.md#papers
-export function PapersCard({ papers, assets }: { papers: Paper[] | null; assets: string[] }) {
+export function PapersCard({
+  papers,
+  assets,
+  maintenance,
+}: {
+  papers: Paper[] | null;
+  assets: string[];
+  maintenance: Record<string, string | null>; // per asset (the create form's liquidation)
+}) {
   const [saved, change] = usePaperFilter();
   const [favourites, toggleFavourite] = useFavouritePapers();
   const filter = papers === null ? saved : knownFilter(papers, saved);
@@ -20,7 +28,7 @@ export function PapersCard({ papers, assets }: { papers: Paper[] | null; assets:
         <CardTitle>Papers</CardTitle>
         <div className="flex gap-2">
           <BatchSweepDialog papers={papers ?? []} />
-          <CreatePaperDialog assets={assets} />
+          <CreatePaperDialog assets={assets} maintenance={maintenance} />
         </div>
       </CardHeader>
       <CardContent className="space-y-4">

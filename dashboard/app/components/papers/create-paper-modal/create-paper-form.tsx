@@ -7,15 +7,18 @@ import { ASSET_KINDS, AVERAGING_KINDS } from "@/constants/papers";
 import type { ActionResult } from "@/types/action";
 
 import { averagingDirections, EXECUTORS, SCANNER_EXECUTORS, TIMEFRAMES } from "../constants";
+import { LiquidationHint } from "../liquidation-hint";
 import { PaperExitsFields } from "../paper-exits-fields";
 import { PositionManagementFields } from "../position-management-fields";
 import { Select } from "../select";
 
 export function CreatePaperForm({
   assets,
+  maintenance,
   onCreated,
 }: {
   assets: string[];
+  maintenance: Record<string, string | null>; // per asset
   onCreated?: () => void;
 }) {
   const fetcher = useFetcher<ActionResult>();
@@ -70,6 +73,10 @@ export function CreatePaperForm({
       <Button type="submit" size="sm" disabled={fetcher.state !== "idle"}>
         Create paper
       </Button>
+      <div className="w-full">
+        {/* key: re-read the form once the direction select is reset */}
+        <LiquidationHint key={`${kind}-${executor}`} maintenance={maintenance} />
+      </div>
       {AVERAGING_KINDS.includes(kind) && (
         <div className="w-full pt-1">
           <PositionManagementFields />

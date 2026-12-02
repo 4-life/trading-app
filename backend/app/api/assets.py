@@ -3,6 +3,7 @@
 paper needs it; all its market data goes with it)."""
 
 from datetime import UTC, datetime
+from decimal import Decimal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -10,6 +11,7 @@ from sqlalchemy import delete, select
 
 from app.db import async_session
 from app.market_data.assets import delete_asset_data, in_use
+from app.market_data.limits import all_market_limits
 from app.market_data.models import Asset
 
 router = APIRouter()
@@ -18,6 +20,9 @@ router = APIRouter()
 class AssetOut(BaseModel):
     symbol: str
     in_use: bool  # a paper needs it - can't be deleted
+    # The provider's maintenance margin, a share of the notional - null until
+    # market data stored it (docs/market-data.md#market-limits).
+    maintenance_margin: Decimal | None = None
 
 
 class AssetCreate(BaseModel):
@@ -26,9 +31,19 @@ class AssetCreate(BaseModel):
 
 @router.get("/assets", response_model=list[AssetOut])
 async def list_assets() -> list[AssetOut]:
+    limits = await all_market_limits()
     async with async_session() as session:
         symbols = await session.scalars(select(Asset.symbol).order_by(Asset.symbol))
-        return [AssetOut(symbol=s, in_use=await in_use(session, s)) for s in symbols.all()]
+        return [
+            AssetOut(
+                symbol=s,
+                in_use=await in_use(session, s),
+                maintenance_margin=(
+                    Decimal(str(limits[s].maintenance_margin)) if s in limits else None
+                ),
+            )
+            for s in symbols.all()
+        ]
 
 
 @router.post("/assets", response_model=AssetOut, status_code=201)

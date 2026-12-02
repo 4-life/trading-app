@@ -11,8 +11,8 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel
 from sqlalchemy import func, select
 
-from app.db import async_session
 from app.config import settings
+from app.db import async_session
 from app.execution_engine.demo import liquidation_price, unrealized_pnl
 from app.execution_engine.live import LiveAccount, LiveClient, live_client
 from app.execution_engine.models import (

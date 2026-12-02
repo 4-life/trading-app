@@ -68,14 +68,28 @@ def test_funding_only_counts_rates_while_open() -> None:
     assert short_paid == Decimal("-0.3")
 
 
+def _due(
+    direction: str,
+    margin: int,
+    price: Decimal,
+    mm: Decimal,
+    exchange: Decimal | None = None,
+) -> bool:
+    """liquidation_due for 1 unit entered at 100 on `margin`."""
+    return liquidation_due(
+        direction, Decimal(100), Decimal(1), Decimal(margin), price, mm, exchange
+    )
+
+
 def test_the_liquidation_price_is_where_liquidation_is_due() -> None:
     # $10 margin, 1 unit at 100 (10x): 20% of the margin left at 92, long or short.
     mm = Decimal("0.2")
     for direction, price, worse in (("long", 92, -1), ("short", 108, 1)):
         level = liquidation_price(direction, Decimal(100), Decimal(1), Decimal(10), mm)
         assert level == price
-        due = lambda p: liquidation_due(direction, Decimal(100), Decimal(1), Decimal(10), p, mm)  # noqa: E731
-        assert due(level) and not due(level - worse * Decimal("0.01"))
+        assert level is not None
+        assert _due(direction, 10, level, mm)
+        assert not _due(direction, 10, level - worse * Decimal("0.01"), mm)
 
 
 def test_the_exchanges_maintenance_margin_brings_the_liquidation_price_closer() -> None:
@@ -87,6 +101,6 @@ def test_the_exchanges_maintenance_margin_brings_the_liquidation_price_closer() 
     assert Decimal("98.4") < long < Decimal(100) and Decimal(100) < short < Decimal("101.6")
     tick = Decimal("1e-9")  # Decimal rounding at the exact level
     for direction, level, worse in (("long", long, -1), ("short", short, 1)):
-        due = lambda p: liquidation_due(direction, Decimal(100), Decimal(1), Decimal(2), p, mm, exchange)  # noqa: E731
-        assert due(level + worse * tick) and not due(level - worse * Decimal("0.01"))
+        assert _due(direction, 2, level + worse * tick, mm, exchange)
+        assert not _due(direction, 2, level - worse * Decimal("0.01"), mm, exchange)
     assert liquidation_price("long", Decimal(100), Decimal(1), Decimal(200), mm) is None  # 0.5x

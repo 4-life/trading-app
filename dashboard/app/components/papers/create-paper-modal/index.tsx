@@ -14,7 +14,13 @@ import { CreatePaperForm } from "./create-paper-form";
 
 // The create-paper form in a dialog - closed once the paper is created; an
 // error keeps it open, shown in it (docs/dashboard.md#papers).
-export function CreatePaperDialog({ assets }: { assets: string[] }) {
+export function CreatePaperDialog({
+  assets,
+  maintenance,
+}: {
+  assets: string[];
+  maintenance: Record<string, string | null>;
+}) {
   const [open, setOpen] = useState(false);
   // Stable, so the form's effect doesn't re-run (and close it) on a re-render.
   const close = useCallback(() => setOpen(false), []);
@@ -28,7 +34,7 @@ export function CreatePaperDialog({ assets }: { assets: string[] }) {
             Starts in demo and disabled - enable it once it's prepared.
           </DialogDescription>
         </DialogHeader>
-        <CreatePaperForm assets={assets} onCreated={close} />
+        <CreatePaperForm assets={assets} maintenance={maintenance} onCreated={close} />
       </DialogContent>
     </Dialog>
   );

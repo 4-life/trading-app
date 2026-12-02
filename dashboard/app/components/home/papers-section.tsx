@@ -16,7 +16,9 @@ export function PapersSection({
       data={data}
       fallback={<CardSkeleton title="Papers" rows={5} />}
     >
-      {(d) => <PapersCard papers={d?.value ?? null} assets={d?.assets ?? []} />}
+      {(d) => (
+        <PapersCard papers={d?.value ?? null} assets={d?.assets ?? []} maintenance={d?.maintenance ?? {}} />
+      )}
     </Section>
   );
 }
