@@ -12,7 +12,8 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 
 from app.db import async_session
-from app.execution_engine.demo import unrealized_pnl
+from app.config import settings
+from app.execution_engine.demo import liquidation_price, unrealized_pnl
 from app.execution_engine.live import LiveAccount, LiveClient, live_client
 from app.execution_engine.models import (
     ClosedPosition,
@@ -22,6 +23,7 @@ from app.execution_engine.models import (
     TradingDecision,
 )
 from app.market_data.collector import PRICE_INTERVAL
+from app.market_data.limits import market_limits
 from app.market_data.models import Candle
 
 router = APIRouter()
@@ -61,6 +63,9 @@ class OpenPositionOut(BaseModel):
     margin_usd: Decimal
     stop_loss_price: Decimal | None
     take_profit_price: Decimal | None
+    # Where the app force-closes it (docs/execution-engine.md#liquidation); null
+    # for a long whose level would be at or below zero.
+    liquidation_price: Decimal | None
     opened_at: datetime
 
 
@@ -164,6 +169,11 @@ async def portfolio(mode: Literal["demo", "live"] = Query(default="demo")) -> Po
     else:
         prices = await _prices(assets)
     levels = await exit_levels([p.id for p in open_rows])
+    maintenance = Decimal(str(settings.maintenance_margin_pct))
+    exchange_mm: dict[str, Decimal | None] = {}
+    for a in assets:
+        limits = await market_limits(a)
+        exchange_mm[a] = None if limits is None else Decimal(str(limits.maintenance_margin))
     if live_account is not None:
         cash = live_account.withdrawable
     else:
@@ -198,6 +208,14 @@ async def portfolio(mode: Literal["demo", "live"] = Query(default="demo")) -> Po
                 margin_usd=p.margin_usd,
                 stop_loss_price=sl,
                 take_profit_price=tp,
+                liquidation_price=liquidation_price(
+                    p.direction,
+                    p.entry_price,
+                    p.size,
+                    p.margin_usd,
+                    maintenance,
+                    exchange_mm[p.asset],
+                ),
                 opened_at=p.opened_at,
             )
         )

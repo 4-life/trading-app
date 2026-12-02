@@ -19,6 +19,7 @@ import type { ActionResult } from '@/types/action';
 import { formatDateTime } from '@/lib/format';
 import type { Paper } from '@/types/paper';
 
+import { LiquidationHint } from '../liquidation-hint';
 import { PaperExitsFields } from '../paper-exits-fields';
 import { PositionManagementFields } from '../position-management-fields';
 
@@ -79,6 +80,7 @@ export function EditPaperDialog({ paper }: { paper: Paper }) {
               className={`${FIELD_CLASS} w-28`}
             />
           </label>
+          <LiquidationHint paper={paper} />
           {AVERAGING_KINDS.includes(paper.kind) && (
             <PositionManagementFields paper={paper} />
           )}

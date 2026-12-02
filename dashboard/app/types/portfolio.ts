@@ -31,6 +31,8 @@ export interface OpenPosition {
   margin_usd: string;
   stop_loss_price: string | null;
   take_profit_price: string | null;
+  // Where the app force-closes it; null for a long whose level would be at or below zero.
+  liquidation_price: string | null;
   opened_at: string;
 }
 

@@ -11,6 +11,7 @@ const COLUMNS = [
   "Size",
   "Entry Price",
   "Current Price",
+  "Liquidation",
   "PnL",
   "Margin",
   "Exposure",

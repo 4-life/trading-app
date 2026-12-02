@@ -8,6 +8,8 @@ from app.execution_engine.demo import (
     close_fill,
     fill_price,
     funding_paid,
+    liquidation_due,
+    liquidation_price,
     open_fill,
 )
 from app.system.exchange_api import TAKER_FEE_RATES
@@ -64,3 +66,27 @@ def test_funding_only_counts_rates_while_open() -> None:
     short_paid = funding_paid("short", Decimal(1), Decimal(100), rates, T0, closed)
     assert long_paid == Decimal("0.3")
     assert short_paid == Decimal("-0.3")
+
+
+def test_the_liquidation_price_is_where_liquidation_is_due() -> None:
+    # $10 margin, 1 unit at 100 (10x): 20% of the margin left at 92, long or short.
+    mm = Decimal("0.2")
+    for direction, price, worse in (("long", 92, -1), ("short", 108, 1)):
+        level = liquidation_price(direction, Decimal(100), Decimal(1), Decimal(10), mm)
+        assert level == price
+        due = lambda p: liquidation_due(direction, Decimal(100), Decimal(1), Decimal(10), p, mm)  # noqa: E731
+        assert due(level) and not due(level - worse * Decimal("0.01"))
+
+
+def test_the_exchanges_maintenance_margin_brings_the_liquidation_price_closer() -> None:
+    # 50x ($2 margin on $100): 1.1 x a 1.2% maintenance margin comes before 20% of the margin.
+    mm, exchange = Decimal("0.2"), Decimal("0.012")
+    long = liquidation_price("long", Decimal(100), Decimal(1), Decimal(2), mm, exchange)
+    short = liquidation_price("short", Decimal(100), Decimal(1), Decimal(2), mm, exchange)
+    assert long is not None and short is not None
+    assert Decimal("98.4") < long < Decimal(100) and Decimal(100) < short < Decimal("101.6")
+    tick = Decimal("1e-9")  # Decimal rounding at the exact level
+    for direction, level, worse in (("long", long, -1), ("short", short, 1)):
+        due = lambda p: liquidation_due(direction, Decimal(100), Decimal(1), Decimal(2), p, mm, exchange)  # noqa: E731
+        assert due(level + worse * tick) and not due(level - worse * Decimal("0.01"))
+    assert liquidation_price("long", Decimal(100), Decimal(1), Decimal(200), mm) is None  # 0.5x

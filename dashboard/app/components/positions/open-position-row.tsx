@@ -14,6 +14,25 @@ function exitRule(p: OpenPosition): string {
   return parts.length > 0 ? parts.join(" / ") : "strategy exit";
 }
 
+// The liquidation price and how far the current price is from it.
+function Liquidation({ position: p }: { position: OpenPosition }) {
+  if (p.liquidation_price === null) {
+    return "—";
+  }
+  const level = Number(p.liquidation_price);
+  const current = p.current_price === null ? null : Number(p.current_price);
+  return (
+    <>
+      {formatPrice(p.liquidation_price)}
+      {current !== null && current > 0 && (
+        <div className="text-xs text-muted-foreground">
+          {`${(Math.abs(current - level) / current * 100).toFixed(1)}% away`}
+        </div>
+      )}
+    </>
+  );
+}
+
 export function OpenPositionRow({ position: p }: { position: OpenPosition }) {
   // The whole PnL on the average entry: the units sold so far plus the size held.
   const realized = Number(p.realized_pnl_usd);
@@ -27,6 +46,9 @@ export function OpenPositionRow({ position: p }: { position: OpenPosition }) {
       <TableCell>{formatNumber(p.size)}</TableCell>
       <TableCell>{formatPrice(p.entry_price)}</TableCell>
       <TableCell>{formatPrice(p.current_price)}</TableCell>
+      <TableCell className="text-destructive">
+        <Liquidation position={p} />
+      </TableCell>
       <TableCell className={pnlClass(total)}>
         {formatUsd(total)}
         <PnlPercent pnl={total === null ? null : String(total)} margin={p.margin_usd} />

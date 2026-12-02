@@ -178,6 +178,31 @@ def liquidation_due(
     return remaining <= floor
 
 
+def liquidation_price(
+    direction: str,
+    entry_price: Decimal,
+    size: Decimal,
+    margin_usd: Decimal,
+    maintenance_margin_pct: Decimal,
+    exchange_maintenance: Decimal | None = None,
+) -> Decimal | None:
+    """The price liquidation_due turns true at: the remaining margin down to
+    the maintenance share of the margin, or - reached first - down to
+    EXCHANGE_MAINTENANCE_BUFFER x the exchange's maintenance margin of the
+    notional there. None where a long's would be at or below zero."""
+    if size <= 0:
+        return None
+    sign = 1 if direction == "long" else -1
+    own = entry_price - sign * margin_usd * (1 - maintenance_margin_pct) / size
+    levels = [own]
+    if exchange_maintenance is not None:
+        k = exchange_maintenance * EXCHANGE_MAINTENANCE_BUFFER
+        levels.append((sign * entry_price - margin_usd / size) / (sign - k))
+    # A long's falling price meets the higher level first, a short's rising one the lower.
+    price = max(levels) if sign == 1 else min(levels)
+    return price if price > 0 else None
+
+
 def profitability_pct(realized_pnl_usd: Decimal, margin_used_usd: Decimal) -> Decimal:
     """Realized PnL as a percentage of the margin used."""
     if margin_used_usd <= 0:
